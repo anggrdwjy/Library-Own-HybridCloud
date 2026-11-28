@@ -13,10 +13,10 @@
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License MIT">
 </p>
 
-> Dokumentasi pembangunan Cloud On-Premise: MikroTik CHR di VPS sebagai gateway internet, MikroTik RB2011 sebagai router lokal / core, tunnel VPN SSTP & L2TP, routing OSPF & BGP, hardening, DNS over HTTPS, dan Proxmox sebagai virtualization host.
+> Documentation for building Cloud On-Premise: MikroTik CHR on VPS as internet gateway, MikroTik RB2011 as local / core router, SSTP and L2TP VPN tunnel, OSPF and BGP routing, hardening, DNS over HTTPS, and Proxmox as virtualization host.
 
 > [!WARNING]
-> Ganti semua placeholder sebelum dipakai di production: `103.xx.yy.zz`, `vv.xx.yy.zz`, `changemenow` / `changeme`, dan prefix `xx` / `yy`.
+> Replace all placeholders before use in production: `103.xx.yy.zz`, `vv.xx.yy.zz`, `changemenow` / `changeme`, and prefix `xx` / `yy`.
 
 ---
 
@@ -35,14 +35,14 @@
 
 ## A. Overview Cloud On-Premise
 
-Topologi yang dibangun:
+Topology:
 
-- **MikroTik CHR on VPS** — `INETGW-xxx-yy` sebagai gateway internet, NAT, firewall, VPN server, OSPF & BGP.
-- **MikroTik RB2011 (Router Local)** — `ROUTECORE-RB2011-CPE` sebagai router lokal / core, DHCP Server, VLAN, VPN client, OSPF & BGP.
-- **Tunnel VPN** — SSTP untuk koneksi Proxmox / router lokal ke VPS, L2TP untuk VPN access (misal Windows client).
-- **Routing** — OSPF untuk adjacency antar router via loopback, BGP iBGP AS `65000` untuk advertise prefix internal.
-- **Proxmox** — Virtualization host dengan VLAN-aware bridge `vmbr0`, LXC & KVM untuk testing Static IP dan DHCP.
-- **Security** — Hardening MikroTik & Proxmox, Fail2ban, custom port service, DNS over HTTPS (Cloudflare).
+- **MikroTik CHR on VPS** — `INETGW-xxx-yy` as internet gateway, NAT, firewall, VPN server, OSPF and BGP.
+- **MikroTik RB2011 (Router Local)** — `ROUTECORE-RB2011-CPE` as local / core router, DHCP Server, VLAN, VPN client, OSPF and BGP.
+- **VPN Tunnel** — SSTP for Proxmox / local router connection to VPS, L2TP for VPN access (for example Windows client).
+- **Routing** — OSPF for adjacency between routers via loopback, BGP iBGP AS `65000` for advertising internal prefixes.
+- **Proxmox** — Virtualization host with VLAN-aware bridge `vmbr0`, LXC and KVM for Static IP and DHCP testing.
+- **Security** — Hardening for MikroTik and Proxmox, Fail2ban, custom service port, DNS over HTTPS (Cloudflare).
 
 ---
 
@@ -50,12 +50,12 @@ Topologi yang dibangun:
 
 ### 1. Router MikroTik Configuration
 
-- Basic Configuration — Username & Password Management, VLAN, Static Route, DNS, DHCP Server, DHCP Client
+- Basic Configuration — Username and Password Management, VLAN, Static Route, DNS, DHCP Server, DHCP Client
 - Firewall NAT and Address-List — Whitelist IP, Blocklist IP
-- VPN Tunnel Server L2TP, SSTP dan VPN Client
-- Routing OSPF dan Routing Filter (Accept dan Discard)
-- Routing BGP dan Routing Filter (Accept dan Discard)
-- Hardening — Drop Brute Force SSH, Privilege Login Access-List, Disable Bandwidth Server, Disable Mac-Server, Delete Default Admin, Disable Neighbor Discovery, Disable SMB, Disable dan Custom Port Service
+- VPN Tunnel Server L2TP, SSTP and VPN Client
+- Routing OSPF and Routing Filter (Accept and Discard)
+- Routing BGP and Routing Filter (Accept and Discard)
+- Hardening — Drop Brute Force SSH, Privilege Login Access-List, Disable Bandwidth Server, Disable Mac-Server, Delete Default Admin, Disable Neighbor Discovery, Disable SMB, Disable and Custom Port Service
 - DNS over HTTPS (Cloudflare)
 
 ### 2. Proxmox Configuration
@@ -69,10 +69,10 @@ Topologi yang dibangun:
 | Component | Specification |
 | --- | --- |
 | Virtual Private Server | AWS / GCP / DigitalOcean / Hostinger / Local Provider VPS |
-| Specification VPS | 1 vCPU, 1 GB RAM, 30 GB Storage, Include Public IP |
+| Specification VPS | 1 vCPU, 1 GB RAM, 30 GB Storage, Includes Public IP |
 | OS Virtual Private Server | MikroTik RouterOS 6.49.xx or Newer |
-| RouterBoard | MikroTik RB750 / RB951 / RB2011 atau MikroTik CHR x86 (Include License P1) |
-| Build PC / Homelab | Intel i5 Gen 10, RAM 32 GB, HDD 1 TB dan SSD 500 GB |
+| RouterBoard | MikroTik RB750 / RB951 / RB2011 or MikroTik CHR x86 (Includes License P1) |
+| Build PC / Homelab | Intel i5 Gen 10, RAM 32 GB, HDD 1 TB and SSD 500 GB |
 | Virtualization | Proxmox Virtualization Environment (For Virtualization Host) |
 | Electrical System | Support 24/7 |
 | Internet | Broadband FTTH (Minimal Bandwidth 10 Mbps or Higher) |
@@ -84,8 +84,8 @@ Topologi yang dibangun:
 ### 1. Setup Virtual Private Server
 
 - Order VPS (AWS / GCP / DigitalOcean / Hostinger / Local Provider VPS)
-- Change OS Type: MikroTik CHR x86 atau Ubuntu Newer (Special Case VPS)
-- Access VPS via SSH from Public IP atau Console from platform
+- Change OS Type: MikroTik CHR x86 or Ubuntu Newer (Special Case VPS)
+- Access VPS via SSH from Public IP or Console from platform
 
 ### 2. Install MikroTik on Ubuntu VPS (Special Case VPS)
 
@@ -104,10 +104,10 @@ apt install git -y
 
 - Clone Script Install MikroTik on Ubuntu VPS. Detail Documentation: [mikrotik-ubuntukvm](https://github.com/anggrdwjy/mikrotik-ubuntukvm.git)
 - First Step, Access MikroTik via Winbox from Public IP
-- Step Two, Change New Password (Please Harden Username & Password First)
-- Check dan Validation License, Install License P1 atau Upgrade License
-- Ping `1.1.1.1` atau `8.8.8.8` from MikroTik Router
-- Request Time Out (RTO) Ping, Check DNS from MikroTik Router sampai Reply Response
+- Step Two, Change New Password (Please Harden Username and Password First)
+- Check and Validate License, Install License P1 or Upgrade License
+- Ping `1.1.1.1` or `8.8.8.8` from MikroTik Router
+- Request Time Out (RTO) Ping, Check DNS from MikroTik Router until Reply Response
 
 ---
 
@@ -603,7 +603,7 @@ add action=add-src-to-address-list address-list=black-list address-list-timeout=
 
 #### 3. Custom Port IP Services
 
-- Custom Port dan Disable Services:
+- Custom Port and Disable Services:
 
 ```routeros
 /ip service
@@ -640,7 +640,7 @@ set enabled=no
 
 #### 6. Delete Default Admin
 
-- Disable atau Delete Default Login:
+- Disable or Delete Default Login:
 
 ```routeros
 /user remove admin
@@ -892,6 +892,9 @@ The following NEW packages will be installed:
 Need to get 549 kB of archives.
 ```
 
+Detail Documentation: [proxmox-fail2ban](https://github.com/anggrdwjy/proxmox-fail2ban)
+
+---
 
 ## Support
 
@@ -902,8 +905,8 @@ Need to get 549 kB of archives.
 
 Please open an issue on GitHub with as much information as possible if you found a bug.
 
-- Your Virtual Private Server, MikroTik, Proxmox dan Fail2ban Version
-- All the logs dan message outputted
+- Your Virtual Private Server, MikroTik, Proxmox and Fail2ban Version
+- All the logs and message outputted
 - etc
 
 ## License
