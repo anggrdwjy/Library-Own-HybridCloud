@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="img/banner.png" alt="Cloud On-Premise Banner">
+  <img src="img/banner.png" alt="Cloud On-Premise Banner" width="100%">
 </p>
 
 # Cloud On-Premise — MikroTik CHR on VPS + RB2011 + Proxmox
@@ -13,6 +13,15 @@
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License MIT">
 </p>
 
+> Documentation for building Cloud On-Premise: MikroTik CHR on VPS as internet gateway, MikroTik RB2011 as local / core router, SSTP and L2TP VPN tunnel, OSPF and BGP routing, hardening, DNS over HTTPS, and Proxmox as virtualization host.
+
+> [!WARNING]
+> Replace all placeholders before use in production: `103.xx.yy.zz`, `vv.xx.yy.zz`, `changemenow` / `changeme`, and prefix `xx` / `yy`.
+
+> [!NOTE]
+> All screenshots are in the `img/` folder, in the same folder as this README, with `.png` extension and case-sensitive file names. If a screenshot does not appear, check that the `img/` folder is uploaded together with this README and that the file name matches exactly.
+
+---
 
 ## Table of Contents
 
@@ -20,23 +29,32 @@
 - [B. Network Configuration](#b-network-configuration)
 - [C. Build Router on Virtual Private Server](#c-build-router-on-virtual-private-server)
 - [D. Router Configuration](#d-router-configuration)
+  - [Step 1. Basic Configuration](#step-1-basic-configuration)
+  - [Step 2. Firewall NAT](#step-2-firewall-nat)
+  - [Step 3. VPN Tunnel SSTP and L2TP](#step-3-vpn-tunnel-sstp-and-l2tp)
+  - [Step 4. Routing OSPF](#step-4-routing-ospf)
+  - [Step 5. Routing BGP](#step-5-routing-bgp)
+  - [Step 6. Hardening MikroTik](#step-6-hardening-mikrotik)
+  - [Step 7. DNS over HTTPS](#step-7-dns-over-https)
 - [E. Proxmox Configuration](#e-proxmox-configuration)
 - [Support](#support)
 - [Bug Report](#bug-report)
 - [License](#license)
 
+---
 
 ## A. Overview Cloud On-Premise
 
-Topology:
+| Device | Hostname | Role | Key Function |
+| --- | --- | --- | --- |
+| MikroTik CHR on VPS | `INETGW-xxx-yy` | Internet Gateway | NAT, Firewall, VPN Server, OSPF, BGP |
+| MikroTik RB2011 | `ROUTECORE-RB2011-CPE` | Local / Core Router | DHCP Server, VLAN, VPN Client, OSPF, BGP |
+| Proxmox Host | `awc-east-01` / `pve` | Virtualization Host | VLAN-aware Bridge `vmbr0`, LXC, KVM |
+| VPN Tunnel | SSTP + L2TP | Secure Tunnel | SSTP for Proxmox / Local Router, L2TP for VPN Access |
+| Routing | OSPF + BGP AS `65000` | Dynamic Routing | OSPF via Loopback, iBGP for Internal Prefixes |
+| Security | Hardening + DoH | Protection | Brute Force Protection, Custom Port, DNS over HTTPS |
 
-- **MikroTik CHR on VPS** — `INETGW-xxx-yy` as internet gateway, NAT, firewall, VPN server, OSPF and BGP.
-- **MikroTik RB2011 (Router Local)** — `ROUTECORE-RB2011-CPE` as local / core router, DHCP Server, VLAN, VPN client, OSPF and BGP.
-- **VPN Tunnel** — SSTP for Proxmox / local router connection to VPS, L2TP for VPN access (for example Windows client).
-- **Routing** — OSPF for adjacency between routers via loopback, BGP iBGP AS `65000` for advertising internal prefixes.
-- **Proxmox** — Virtualization host with VLAN-aware bridge `vmbr0`, LXC and KVM for Static IP and DHCP testing.
-- **Security** — Hardening for MikroTik and Proxmox, Fail2ban, custom service port, DNS over HTTPS (Cloudflare).
-
+---
 
 ## B. Network Configuration
 
@@ -69,6 +87,7 @@ Topology:
 | Electrical System | Support 24/7 |
 | Internet | Broadband FTTH (Minimal Bandwidth 10 Mbps or Higher) |
 
+---
 
 ## C. Build Router on Virtual Private Server
 
@@ -100,14 +119,15 @@ apt install git -y
 - Ping `1.1.1.1` or `8.8.8.8` from MikroTik Router
 - Request Time Out (RTO) Ping, Check DNS from MikroTik Router until Reply Response
 
+---
 
 ## D. Router Configuration
 
 ### Step 1. Basic Configuration
 
-### A. MikroTik CHR on VPS
+#### A. MikroTik CHR on VPS
 
-#### 1. Username and Password
+##### 1. Username and Password
 
 - Add New User:
 
@@ -121,11 +141,16 @@ apt install git -y
 /user print
 ```
 
-#### 2. User Verification
+<details>
+<summary>Show Verification Screenshot — User</summary>
+<p align="center">
+  <img src="img/usrinetgw.png" alt="User Verification CHR" width="800">
+  <br>
+  <em>User Verification — CHR on VPS</em>
+</p>
+</details>
 
-[User Verification](img/usrinetgw.png)
-
-#### 3. System Identity and System Clock
+##### 2. System Identity and System Clock
 
 - System Identity:
 
@@ -141,42 +166,57 @@ set name=INETGW-xxx-yy
 set time-zone-name=Asia/Jakarta
 ```
 
-#### 4. Clock Verification
+<details>
+<summary>Show Verification Screenshot — Clock</summary>
+<p align="center">
+  <img src="img/clockinetgw.png" alt="Clock Verification CHR" width="800">
+  <br>
+  <em>Clock Verification — CHR on VPS</em>
+</p>
+</details>
 
-[Clock Verification](img/clockinetgw.png)
-
-#### 5. Static IP
+##### 3. Static IP
 
 ```routeros
 /ip address
 add address=103.xx.yy.zz/xx interface=ether1 network=103.xx.yy.zz
 ```
 
-#### 6. Routing Static
+##### 4. Routing Static
 
 ```routeros
 /ip route
 add distance=1 gateway=103.xx.yy.zz
 ```
 
-#### 7. Route Static Verification
+<details>
+<summary>Show Verification Screenshot — Route</summary>
+<p align="center">
+  <img src="img/routeinetgw.png" alt="Route Static Verification CHR" width="800">
+  <br>
+  <em>Route Static Verification — CHR on VPS</em>
+</p>
+</details>
 
-[Route Static Verification](img/routeinetgw.png)
-
-#### 8. DNS Static
+##### 5. DNS Static
 
 ```routeros
 /ip dns
 set allow-remote-requests=yes servers=1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4
 ```
 
-#### 9. DNS Verification
+<details>
+<summary>Show Verification Screenshot — DNS</summary>
+<p align="center">
+  <img src="img/dnsinetgw.png" alt="DNS Verification CHR" width="800">
+  <br>
+  <em>DNS Verification — CHR on VPS</em>
+</p>
+</details>
 
-[DNS Verification](img/dnsinetgw.png)
+#### B. MikroTik RB2011 (Router Local)
 
-### B. MikroTik RB2011 (Router Local)
-
-#### 1. Username and Password
+##### 1. Username and Password
 
 - Add New User:
 
@@ -190,7 +230,7 @@ set allow-remote-requests=yes servers=1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4
 /user print
 ```
 
-#### 2. System Identity and System Clock
+##### 2. System Identity and System Clock
 
 - System Identity:
 
@@ -206,18 +246,23 @@ set name=ROUTECORE-RB2011-CPE
 set time-zone-name=Asia/Jakarta
 ```
 
-#### 3. DHCP Client
+##### 3. DHCP Client
 
 ```routeros
 /ip dhcp-client
 add default-route-distance=2 disabled=no interface=ether1
 ```
 
-#### 4. DHCP Client Verification
+<details>
+<summary>Show Verification Screenshot — DHCP Client</summary>
+<p align="center">
+  <img src="img/dhcpclientcore.png" alt="DHCP Client Verification RB2011" width="800">
+  <br>
+  <em>DHCP Client Verification — RB2011</em>
+</p>
+</details>
 
-[DHCP Client Verification](img/dhcpclientcore.png)
-
-#### 5. VLAN Management
+##### 4. VLAN Management
 
 ```routeros
 /interface vlan
@@ -226,7 +271,7 @@ add interface=ether2 name=vlan13 vlan-id=13
 add interface=ether2 name=vlan2374 vlan-id=2374
 ```
 
-#### 6. Static IP
+##### 5. Static IP
 
 ```routeros
 /ip address
@@ -236,18 +281,23 @@ add address=10.13.3.49/28 interface=vlan13 network=10.13.3.48
 add address=10.12.2.49/29 interface=vlan12 network=10.12.2.48
 ```
 
-#### 7. DNS Static
+##### 6. DNS Static
 
 ```routeros
 /ip dns
 set allow-remote-requests=yes servers=1.1.1.1,1.0.0.1,8.8.8.8,8.8.4.4
 ```
 
-#### 8. DNS Verification
+<details>
+<summary>Show Verification Screenshot — DNS</summary>
+<p align="center">
+  <img src="img/dnscore.png" alt="DNS Verification RB2011" width="800">
+  <br>
+  <em>DNS Verification — RB2011</em>
+</p>
+</details>
 
-[DNS Verification](img/dnscore.png)
-
-#### 9. DHCP Server
+##### 7. DHCP Server
 
 - Set IP Pool:
 
@@ -274,9 +324,9 @@ add address=172.23.74.64/26 dns-server=1.1.1.1,1.0.0.1 gateway=172.23.74.65
 
 ### Step 2. Firewall NAT
 
-### A. MikroTik CHR on VPS
+#### A. MikroTik CHR on VPS
 
-#### 1. Firewall NAT
+##### 1. Firewall NAT
 
 ```routeros
 /ip firewall nat
@@ -284,7 +334,7 @@ add action=src-nat chain=srcnat out-interface=ether1 src-address-list=access-lis
     to-addresses=103.xx.yy.zz
 ```
 
-#### 2. Firewall Address-List
+##### 2. Firewall Address-List
 
 ```routeros
 /ip firewall address-list
@@ -295,20 +345,25 @@ add address=10.12.2.48/29 list=access-list
 add address=172.23.74.64/26 list=access-list
 ```
 
-#### 3. Access-List Verification
+<details>
+<summary>Show Verification Screenshot — Access-List CHR</summary>
+<p align="center">
+  <img src="img/aclinetgw.png" alt="Access-List Verification CHR" width="800">
+  <br>
+  <em>Access-List Verification — CHR on VPS</em>
+</p>
+</details>
 
-[Access-List Verification CHR](img/aclinetgw.png)
+#### B. MikroTik RB2011 (Router Local)
 
-### B. MikroTik RB2011 (Router Local)
-
-#### 1. Firewall NAT
+##### 1. Firewall NAT
 
 ```routeros
 /ip firewall nat
 add action=masquerade chain=srcnat out-interface=ether1 src-address-list=access-list
 ```
 
-#### 2. Firewall Address-List
+##### 2. Firewall Address-List
 
 ```routeros
 /ip firewall address-list
@@ -318,17 +373,22 @@ add address=172.23.74.64/26 list=access-list
 add address=10.15.0.0/24 list=access-list
 ```
 
-#### 3. Access-List Verification
-
-[Access-List Verification RB2011](img/aclcore.png)
+<details>
+<summary>Show Verification Screenshot — Access-List RB2011</summary>
+<p align="center">
+  <img src="img/aclcore.png" alt="Access-List Verification RB2011" width="800">
+  <br>
+  <em>Access-List Verification — RB2011</em>
+</p>
+</details>
 
 ---
 
 ### Step 3. VPN Tunnel SSTP and L2TP
 
-### A. MikroTik CHR on VPS
+#### A. MikroTik CHR on VPS
 
-#### 1. VPN Server SSTP
+##### 1. VPN Server SSTP
 
 - Setup Profile SSTP:
 
@@ -345,7 +405,7 @@ add local-address=10.13.3.4 name=sstp.proxmox password=changeme profile=default-
 set default-profile=default-encryption enabled=yes port=49431
 ```
 
-#### 2. VPN Server L2TP
+##### 2. VPN Server L2TP
 
 - Setup Profile L2TP:
 
@@ -364,13 +424,18 @@ add local-address=10.13.3.2 name=vpn.l2tp2 password=changeme profile=default-enc
 set enabled=yes ipsec-secret=changemenow use-ipsec=yes
 ```
 
-#### 3. VPN Server Verification
+<details>
+<summary>Show Verification Screenshot — VPN Server</summary>
+<p align="center">
+  <img src="img/pppserver.png" alt="VPN Server Verification" width="800">
+  <br>
+  <em>VPN Server Verification — CHR on VPS</em>
+</p>
+</details>
 
-[VPN Server Verification](img/pppserver.png)
+#### B. MikroTik RB2011 (Router Local)
 
-### B. MikroTik RB2011 (Router Local)
-
-#### 1. VPN Client SSTP
+##### 1. VPN Client SSTP
 
 ```routeros
 /interface sstp-client
@@ -378,44 +443,54 @@ add add-default-route=yes connect-to=103.xx.yy.zz:49341 disabled=no http-proxy=v
     name=sstp-out1 password=changemenow profile=default-encryption user=sstp.proxmox
 ```
 
-#### 2. SSTP Client Verification
+<details>
+<summary>Show Verification Screenshot — SSTP Client</summary>
+<p align="center">
+  <img src="img/sstpclient.png" alt="SSTP Client Verification" width="800">
+  <br>
+  <em>SSTP Client Verification — RB2011</em>
+</p>
+</details>
 
-[SSTP Client Verification](img/sstpclient.png)
+#### C. Windows L2TP Client (VPN Access)
 
-### C. Windows L2TP Client (VPN Access)
-
-#### 1. L2TP Client Verification
-
-[L2TP Client Verification](img/l2tpclient.png)
+<details>
+<summary>Show Verification Screenshot — L2TP Client</summary>
+<p align="center">
+  <img src="img/l2tpclient.png" alt="L2TP Client Verification Windows" width="800">
+  <br>
+  <em>L2TP Client Verification — Windows</em>
+</p>
+</details>
 
 ---
 
 ### Step 4. Routing OSPF
 
-### A. MikroTik CHR on VPS
+#### A. MikroTik CHR on VPS
 
-#### 1. Set Loopback
+##### 1. Set Loopback
 
 ```routeros
 /interface bridge
 add name=Lo0
 ```
 
-#### 2. Set IP Loopback
+##### 2. Set IP Loopback
 
 ```routeros
 /ip address
 add address=192.168.150.1 interface=Lo0 network=192.168.150.1
 ```
 
-#### 3. Set OSPF Instance
+##### 3. Set OSPF Instance
 
 ```routeros
 /routing ospf instance
 set [ find default=yes ] router-id=192.168.150.1
 ```
 
-#### 4. Set OSPF Network Advertise
+##### 4. Set OSPF Network Advertise
 
 ```routeros
 /routing ospf network
@@ -423,7 +498,7 @@ add area=backbone network=10.13.3.4/31
 add area=backbone network=192.168.150.1/32
 ```
 
-#### 5. Set OSPF Routing Filter
+##### 5. Set OSPF Routing Filter
 
 ```routeros
 /routing filter
@@ -431,34 +506,39 @@ add action=accept chain=ospf-in prefix-length=31-32
 add action=discard chain=ospf-in
 ```
 
-#### 6. OSPF Verification
+<details>
+<summary>Show Verification Screenshot — OSPF CHR</summary>
+<p align="center">
+  <img src="img/ospfinetgw.png" alt="OSPF Verification CHR" width="800">
+  <br>
+  <em>OSPF Verification — CHR on VPS</em>
+</p>
+</details>
 
-[OSPF Verification CHR](img/ospfinetgw.png)
+#### B. MikroTik RB2011 (Router Local)
 
-### B. MikroTik RB2011 (Router Local)
-
-#### 1. Set Loopback
+##### 1. Set Loopback
 
 ```routeros
 /interface bridge
 add name=Lo0
 ```
 
-#### 2. Set IP Loopback
+##### 2. Set IP Loopback
 
 ```routeros
 /ip address
 add address=192.168.150.2 interface=Lo0 network=192.168.150.2
 ```
 
-#### 3. Set OSPF Instance
+##### 3. Set OSPF Instance
 
 ```routeros
 /routing ospf instance
 set [ find default=yes ] router-id=192.168.150.2
 ```
 
-#### 4. Set OSPF Network Advertise
+##### 4. Set OSPF Network Advertise
 
 ```routeros
 /routing ospf network
@@ -466,7 +546,7 @@ add area=backbone network=10.13.3.4/31
 add area=backbone network=192.168.150.2/32
 ```
 
-#### 5. Set OSPF Routing Filter
+##### 5. Set OSPF Routing Filter
 
 ```routeros
 /routing filter
@@ -474,17 +554,22 @@ add action=accept chain=ospf-in prefix-length=31-32
 add action=discard chain=ospf-in
 ```
 
-#### 6. OSPF Verification
-
-[OSPF Verification RB2011](img/ospfcore.png)
+<details>
+<summary>Show Verification Screenshot — OSPF RB2011</summary>
+<p align="center">
+  <img src="img/ospfcore.png" alt="OSPF Verification RB2011" width="800">
+  <br>
+  <em>OSPF Verification — RB2011</em>
+</p>
+</details>
 
 ---
 
 ### Step 5. Routing BGP
 
-### A. MikroTik CHR on VPS
+#### A. MikroTik CHR on VPS
 
-#### 1. Set BGP Routing Filter
+##### 1. Set BGP Routing Filter
 
 ```routeros
 /routing filter
@@ -493,14 +578,14 @@ add action=accept chain=bgp-out prefix=10.13.3.2/31 prefix-length=31
 add action=discard chain=bgp-out
 ```
 
-#### 2. Set BGP Instance
+##### 2. Set BGP Instance
 
 ```routeros
 /routing bgp instance
 set default as=65000 client-to-client-reflection=no router-id=192.168.150.1
 ```
 
-#### 3. Set BGP Peer
+##### 3. Set BGP Peer
 
 ```routeros
 /routing bgp peer
@@ -508,7 +593,7 @@ add name=peer-ROUTECORE out-filter=bgp-out remote-address=192.168.150.2 remote-a
     tcp-md5-key=changemenow update-source=Lo0
 ```
 
-#### 4. Set BGP Network Advertise
+##### 4. Set BGP Network Advertise
 
 ```routeros
 /routing bgp network
@@ -516,13 +601,18 @@ add network=10.13.3.0/31 synchronize=no
 add network=10.13.3.2/31 synchronize=no
 ```
 
-#### 5. BGP Verification
+<details>
+<summary>Show Verification Screenshot — BGP CHR</summary>
+<p align="center">
+  <img src="img/bgpinetgw.png" alt="BGP Verification CHR" width="800">
+  <br>
+  <em>BGP Verification — CHR on VPS</em>
+</p>
+</details>
 
-[BGP Verification CHR](img/bgpinetgw.png)
+#### B. MikroTik RB2011 (Router Local)
 
-### B. MikroTik RB2011 (Router Local)
-
-#### 1. Set BGP Routing Filter
+##### 1. Set BGP Routing Filter
 
 ```routeros
 /routing filter
@@ -531,14 +621,14 @@ add action=accept chain=bgp-out prefix=10.13.3.2/31 prefix-length=31
 add action=discard chain=bgp-out
 ```
 
-#### 2. Set BGP Instance
+##### 2. Set BGP Instance
 
 ```routeros
 /routing bgp instance
 set default as=65000 client-to-client-reflection=no router-id=192.168.150.2
 ```
 
-#### 3. Set BGP Peer
+##### 3. Set BGP Peer
 
 ```routeros
 /routing bgp peer
@@ -546,7 +636,7 @@ add name=peer-INETGW out-filter=bgp-out remote-address=192.168.150.1 remote-as=6
     tcp-md5-key=changemenow update-source=Lo0
 ```
 
-#### 4. Set BGP Network Advertise
+##### 4. Set BGP Network Advertise
 
 ```routeros
 /routing bgp network
@@ -556,16 +646,22 @@ add network=172.23.74.64/26 synchronize=no
 add network=10.15.0.0/24 synchronize=no
 ```
 
-#### 5. BGP Verification
+<details>
+<summary>Show Verification Screenshot — BGP RB2011</summary>
+<p align="center">
+  <img src="img/bgpcore.png" alt="BGP Verification RB2011" width="800">
+  <br>
+  <em>BGP Verification — RB2011</em>
+</p>
+</details>
 
-[BGP Verification RB2011](img/bgpcore.png)
-
+---
 
 ### Step 6. Hardening MikroTik
 
-### A. MikroTik CHR on VPS and MikroTik RB2011
+#### A. MikroTik CHR on VPS and MikroTik RB2011
 
-#### 1. Drop Brute Force SSH
+##### 1. Drop Brute Force SSH
 
 - Firewall Filter:
 
@@ -576,21 +672,37 @@ add action=accept chain=input connection-state=new dst-limit=1/1m,2,src-and-dst-
 add action=add-src-to-address-list address-list=black-list address-list-timeout=1w chain=input connection-state=new dst-port=21112 protocol=tcp
 ```
 
-- Testing Brute Force with Hydra:
+<details>
+<summary>Show Verification Screenshot — Brute Force Test</summary>
+<p align="center">
+  <img src="img/hydrassh.png" alt="Testing Brute Force with Hydra" width="800">
+  <br>
+  <em>Testing Brute Force with Hydra</em>
+</p>
+<p align="center">
+  <img src="img/hydrasshtest.png" alt="Verification Testing Brute Force" width="800">
+  <br>
+  <em>Verification Testing — Brute Force</em>
+</p>
+<p align="center">
+  <img src="img/hydrasshblacklist.png" alt="Blacklist Verification" width="800">
+  <br>
+  <em>Blacklist Verification</em>
+</p>
+</details>
 
-[Testing Brute Force with Hydra](img/hydrassh.png)
+##### 2. Privilege Login Access-List
 
-- Verification Testing:
+<details>
+<summary>Show Verification Screenshot — Access-List</summary>
+<p align="center">
+  <img src="img/useracclist.png" alt="Privilege Login Access-List" width="800">
+  <br>
+  <em>Privilege Login Access-List</em>
+</p>
+</details>
 
-[Verification Testing Brute Force](img/hydrasshtest.png)
-
-[Blacklist Verification](img/hydrasshblacklist.png)
-
-#### 2. Privilege Login Access-List
-
-[Privilege Login Access-List](img/useracclist.png)
-
-#### 3. Custom Port IP Services
+##### 3. Custom Port IP Services
 
 - Custom Port and Disable Services:
 
@@ -605,18 +717,23 @@ set winbox port=58291 # Custom Port Winbox
 set api-ssl disabled=yes
 ```
 
-- Port Scanning via NMAP:
+<details>
+<summary>Show Verification Screenshot — Port Scan</summary>
+<p align="center">
+  <img src="img/portscan.png" alt="Port Scanning via NMAP" width="800">
+  <br>
+  <em>Port Scanning via NMAP</em>
+</p>
+</details>
 
-[Port Scanning via NMAP](img/portscan.png)
-
-#### 4. Disable Bandwidth Server
+##### 4. Disable Bandwidth Server
 
 ```routeros
 /tool bandwidth-server
 set authenticate=no enabled=no
 ```
 
-#### 5. Disable Mac-Server
+##### 5. Disable Mac-Server
 
 ```routeros
 /tool mac-server
@@ -627,7 +744,7 @@ set allowed-interface-list=none
 set enabled=no
 ```
 
-#### 6. Delete Default Admin
+##### 6. Delete Default Admin
 
 - Disable or Delete Default Login:
 
@@ -635,18 +752,23 @@ set enabled=no
 /user remove admin
 ```
 
-- SSH Testing (Default User MikroTik):
+<details>
+<summary>Show Verification Screenshot — SSH Test</summary>
+<p align="center">
+  <img src="img/sshtest.png" alt="SSH Testing Default User" width="800">
+  <br>
+  <em>SSH Testing — Default User MikroTik</em>
+</p>
+</details>
 
-[SSH Testing](img/sshtest.png)
-
-#### 7. Disable Neighbor Discovery
+##### 7. Disable Neighbor Discovery
 
 ```routeros
 /ip neighbor discovery-settings
 set discover-interface-list=none protocol=""
 ```
 
-#### 8. Disable SMB Default
+##### 8. Disable SMB Default
 
 ```routeros
 /ip smb
@@ -657,7 +779,7 @@ set allow-guests=no
 
 ### Step 7. DNS over HTTPS
 
-#### 1. Import Cert
+##### 1. Import Cert
 
 ```routeros
 /tool fetch url=https://curl.se/ca/cacert.pem
@@ -665,7 +787,7 @@ set allow-guests=no
 /file remove cacert.pem
 ```
 
-#### 2. DNS Configuration
+##### 2. DNS Configuration
 
 ```routeros
 /ip dns
@@ -675,7 +797,7 @@ add address=104.16.248.249 name=cloudflare-dns.com
 add address=104.16.249.249 name=cloudflare-dns.com
 ```
 
-#### 3. Firewall Forwarding to Cloudflare
+##### 3. Firewall Forwarding to Cloudflare
 
 ```routeros
 /ip firewall nat
@@ -683,17 +805,24 @@ add action=dst-nat chain=dstnat dst-port=53 protocol=tcp to-addresses=1.1.1.1 to
 add action=dst-nat chain=dstnat dst-port=53 protocol=udp to-addresses=1.1.1.1 to-ports=53
 ```
 
-#### 4. Check DNS Leak
-
-[Check DNS Leak](img/dnsleak.png)
-
-#### 5. Check DNS Linux
-
-[Check DNS Linux](img/dnschecklin.png)
-
-#### 6. Check DNS Windows
-
-[Check DNS Windows](img/dnscheckwin.png)
+<details>
+<summary>Show Verification Screenshot — DNS over HTTPS</summary>
+<p align="center">
+  <img src="img/dnsleak.png" alt="Check DNS Leak" width="800">
+  <br>
+  <em>Check DNS Leak</em>
+</p>
+<p align="center">
+  <img src="img/dnschecklin.png" alt="Check DNS Linux" width="800">
+  <br>
+  <em>Check DNS — Linux</em>
+</p>
+<p align="center">
+  <img src="img/dnscheckwin.png" alt="Check DNS Windows" width="800">
+  <br>
+  <em>Check DNS — Windows</em>
+</p>
+</details>
 
 ---
 
@@ -725,59 +854,91 @@ iface vlan13 inet static
         vlan-raw-device vmbr0
 ```
 
-#### 2. Verification
-
-[Proxmox Verification](img/proxinetverf.png)
+<details>
+<summary>Show Verification Screenshot — Proxmox Network</summary>
+<p align="center">
+  <img src="img/proxinetverf.png" alt="Proxmox Network Verification" width="800">
+  <br>
+  <em>Proxmox Network Verification</em>
+</p>
+</details>
 
 ### B. VLAN Virtual-Machine Testing
 
-#### Test 1. Static IP LXC Container
+| Test | Type | Configuration | Verification |
+| --- | --- | --- | --- |
+| Test 1 | LXC Container | Static IP | Static IP Test |
+| Test 2 | LXC Container | DHCP | DHCP Test |
+| Test 3 | KVM Linux + Windows | Static IP | Static IP Test |
+| Test 4 | KVM Linux + Windows | DHCP | DHCP Test |
 
-[Static IP LXC Container](img/proxlxcstatic.png)
+<details>
+<summary>Show Screenshots — Test 1 and Test 2 (LXC)</summary>
+<p align="center">
+  <img src="img/proxlxcstatic.png" alt="Static IP LXC Container" width="800">
+  <br>
+  <em>Test 1 — Static IP LXC Container</em>
+</p>
+<p align="center">
+  <img src="img/proxlxcstatictest.png" alt="Verification LXC Container Static" width="800">
+  <br>
+  <em>Test 1 — Verification LXC Container Static</em>
+</p>
+<p align="center">
+  <img src="img/proxlxcdhcp.png" alt="DHCP LXC Container" width="800">
+  <br>
+  <em>Test 2 — DHCP LXC Container</em>
+</p>
+<p align="center">
+  <img src="img/proxlxcdhcptest.png" alt="Verification LXC Container DHCP" width="800">
+  <br>
+  <em>Test 2 — Verification LXC Container DHCP</em>
+</p>
+</details>
 
-#### Test 1. Verification LXC Container
-
-[Verification LXC Container Static](img/proxlxcstatictest.png)
-
-#### Test 2. DHCP LXC Container
-
-[DHCP LXC Container](img/proxlxcdhcp.png)
-
-#### Test 2. Verification LXC Container
-
-[Verification LXC Container DHCP](img/proxlxcdhcptest.png)
-
-#### Test 3. Configuration KVM Linux
-
-[Configuration KVM Linux Static](img/proxkvmstatic.png)
-
-#### Test 3. Configuration KVM Windows
-
-[Configuration KVM Windows Static](img/proxkvmstaticwin.png)
-
-#### Test 3. Verification KVM Linux
-
-[Verification KVM Linux Static](img/proxkvmstatictest.png)
-
-#### Test 3. Verification KVM Windows
-
-[Verification KVM Windows Static](img/proxkvmstatictestwin.png)
-
-#### Test 4. Configuration KVM Linux
-
-[Configuration KVM Linux DHCP](img/proxkvmdhcp.png)
-
-#### Test 4. Configuration KVM Windows
-
-[Configuration KVM Windows DHCP](img/proxkvmdhcpwin.png)
-
-#### Test 4. Verification KVM Linux
-
-[Verification KVM Linux DHCP](img/proxkvmdhcptest.png)
-
-#### Test 4. Verification KVM Windows
-
-[Verification KVM Windows DHCP](img/proxkvmdhcptestwin.png)
+<details>
+<summary>Show Screenshots — Test 3 and Test 4 (KVM)</summary>
+<p align="center">
+  <img src="img/proxkvmstatic.png" alt="Configuration KVM Linux Static" width="800">
+  <br>
+  <em>Test 3 — Configuration KVM Linux Static</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmstaticwin.png" alt="Configuration KVM Windows Static" width="800">
+  <br>
+  <em>Test 3 — Configuration KVM Windows Static</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmstatictest.png" alt="Verification KVM Linux Static" width="800">
+  <br>
+  <em>Test 3 — Verification KVM Linux Static</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmstatictestwin.png" alt="Verification KVM Windows Static" width="800">
+  <br>
+  <em>Test 3 — Verification KVM Windows Static</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmdhcp.png" alt="Configuration KVM Linux DHCP" width="800">
+  <br>
+  <em>Test 4 — Configuration KVM Linux DHCP</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmdhcpwin.png" alt="Configuration KVM Windows DHCP" width="800">
+  <br>
+  <em>Test 4 — Configuration KVM Windows DHCP</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmdhcptest.png" alt="Verification KVM Linux DHCP" width="800">
+  <br>
+  <em>Test 4 — Verification KVM Linux DHCP</em>
+</p>
+<p align="center">
+  <img src="img/proxkvmdhcptestwin.png" alt="Verification KVM Windows DHCP" width="800">
+  <br>
+  <em>Test 4 — Verification KVM Windows DHCP</em>
+</p>
+</details>
 
 ### C. Hardening Proxmox
 
@@ -880,6 +1041,10 @@ The following NEW packages will be installed:
 0 upgraded, 3 newly installed, 0 to remove and 230 not upgraded.
 Need to get 549 kB of archives.
 ```
+
+Detail Documentation: [proxmox-fail2ban](https://github.com/anggrdwjy/proxmox-fail2ban)
+
+---
 
 ## Support
 
