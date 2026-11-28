@@ -13,12 +13,6 @@
   <img src="https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square" alt="License MIT">
 </p>
 
-> Documentation for building Cloud On-Premise: MikroTik CHR on VPS as internet gateway, MikroTik RB2011 as local / core router, SSTP and L2TP VPN tunnel, OSPF and BGP routing, hardening, DNS over HTTPS, and Proxmox as virtualization host.
-
-> [!WARNING]
-> Replace all placeholders before use in production: `103.xx.yy.zz`, `vv.xx.yy.zz`, `changemenow` / `changeme`, and prefix `xx` / `yy`.
-
----
 
 ## Table of Contents
 
@@ -31,7 +25,6 @@
 - [Bug Report](#bug-report)
 - [License](#license)
 
----
 
 ## A. Overview Cloud On-Premise
 
@@ -44,7 +37,6 @@ Topology:
 - **Proxmox** — Virtualization host with VLAN-aware bridge `vmbr0`, LXC and KVM for Static IP and DHCP testing.
 - **Security** — Hardening for MikroTik and Proxmox, Fail2ban, custom service port, DNS over HTTPS (Cloudflare).
 
----
 
 ## B. Network Configuration
 
@@ -77,7 +69,6 @@ Topology:
 | Electrical System | Support 24/7 |
 | Internet | Broadband FTTH (Minimal Bandwidth 10 Mbps or Higher) |
 
----
 
 ## C. Build Router on Virtual Private Server
 
@@ -109,7 +100,6 @@ apt install git -y
 - Ping `1.1.1.1` or `8.8.8.8` from MikroTik Router
 - Request Time Out (RTO) Ping, Check DNS from MikroTik Router until Reply Response
 
----
 
 ## D. Router Configuration
 
@@ -570,7 +560,6 @@ add network=10.15.0.0/24 synchronize=no
 
 [BGP Verification RB2011](img/bgpcore.png)
 
----
 
 ### Step 6. Hardening MikroTik
 
@@ -891,10 +880,6 @@ The following NEW packages will be installed:
 0 upgraded, 3 newly installed, 0 to remove and 230 not upgraded.
 Need to get 549 kB of archives.
 ```
-
-Detail Documentation: [proxmox-fail2ban](https://github.com/anggrdwjy/proxmox-fail2ban)
-
----
 
 ## Support
 
